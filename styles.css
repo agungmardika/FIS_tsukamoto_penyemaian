@@ -1,0 +1,95 @@
+/* ==========================================================================
+   FIS Tsukamoto Simulator — Strict Flat & Solid Editorial Styles
+   Zero gradients · Zero glassmorphism · Precision tabular typography
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Precision Range Sliders (Flat solid track & thumb, zero gradients) */
+.precision-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background-color: #E2E8F0;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+
+.precision-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #059669;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px #059669;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.precision-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  background-color: #047857;
+}
+
+.precision-slider::-webkit-slider-thumb:active {
+  transform: scale(1.15);
+}
+
+.precision-slider::-moz-range-track {
+  height: 6px;
+  background-color: #E2E8F0;
+  border-radius: 9999px;
+}
+
+.precision-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background-color: #059669;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px #059669;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.precision-slider::-moz-range-thumb:hover {
+  transform: scale(1.1);
+  background-color: #047857;
+}
+
+.precision-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px #A7F3D0, 0 0 0 1px #059669;
+}
+
+/* Remove default browser number spinners for cleaner Swiss editorial inputs */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Active Rule Row left precision accent indicator */
+tr.rule-row-active td:first-child {
+  box-shadow: inset 3px 0 0 0 #059669;
+}
+
+/* Preset active state */
+.preset-btn.is-active {
+  border-color: #059669;
+  background-color: #ECFDF5;
+}
+
+.preset-btn.is-active div:first-child {
+  color: #047857;
+}

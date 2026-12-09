@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIS Tsukamoto — Simulasi Persemaian Otomatis Selada Hijau (JKPTB 2022)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            alabaster: '#FAFAFA',
+            ink: '#0F172A',
+            muted: '#64748B',
+            hairline: '#E2E8F0',
+            emerald: {
+              50: '#ECFDF5',
+              100: '#D1FAE5',
+              200: '#A7F3D0',
+              600: '#059669',
+              700: '#047857',
+            },
+            amber: {
+              50: '#FFFBEB',
+              100: '#FEF3C7',
+              200: '#FDE68A',
+              600: '#D97706',
+              700: '#B45309',
+            },
+          },
+          boxShadow: {
+            xs: '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-[#FAFAFA] text-[#0F172A] font-sans antialiased selection:bg-[#D1FAE5] selection:text-[#0F172A]">
+  <div class="min-h-screen flex flex-col">
+    <!-- Minimalist Swiss-Grid Header -->
+    <header class="bg-[#FFFFFF] border-b border-[#E2E8F0] sticky top-0 z-20">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-auto py-3.5 sm:py-0 sm:h-16 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Minimal geometric botanical/control mark (flat solid, no gradient) -->
+          <div class="w-8 h-8 rounded-md bg-[#059669] flex items-center justify-center shrink-0" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="9" width="3" height="5" rx="0.5" fill="#FFFFFF" />
+              <rect x="6.5" y="5.5" width="3" height="8.5" rx="0.5" fill="#FFFFFF" />
+              <rect x="11" y="2" width="3" height="12" rx="0.5" fill="#FFFFFF" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-[15px] font-semibold tracking-tight text-[#0F172A] truncate">
+                FIS Tsukamoto — Persemaian Selada Hijau
+              </h1>
+              <span class="hidden md:inline-block text-[11px] font-mono text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-1.5 py-0.5 rounded">
+                Lactuca sativa L.
+              </span>
+            </div>
+            <p class="text-[12px] text-[#64748B] truncate">
+              Full Closed System · JKPTB Vol. 10 No. 2 (2022)
+            </p>
+          </div>
+        </div>
+
+        <!-- Engine Connection Status & Mode Indicator -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div
+            id="mode-header-pill"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium transition-colors"
+          >
+            <span id="mode-header-dot" class="w-1.5 h-1.5 rounded-full"></span>
+            <span id="mode-header-text">Tsukamoto Murni</span>
+          </div>
+
+          <div
+            id="engine-status-pill"
+            class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-medium text-[#0F172A]"
+            title="Status koneksi engine kalkulasi"
+          >
+            <span id="engine-status-dot" class="w-2 h-2 rounded-full bg-[#64748B]"></span>
+            <span id="engine-status-text" class="font-mono">Simulated Mode</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- API Error Banner (hidden unless USE_LIVE_API fails) -->
+    <div id="api-error-banner" class="hidden bg-[#FFFBEB] border-b border-[#FDE68A]">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3 text-[12px] text-[#B45309]">
+        <div class="flex items-center gap-2">
+          <span class="font-semibold">Koneksi API Gagal:</span>
+          <span id="api-error-message" class="font-mono"></span>
+        </div>
+        <button
+          id="btn-retry-api"
+          type="button"
+          class="px-2.5 py-1 rounded bg-[#FFFFFF] border border-[#FDE68A] text-[#B45309] font-medium hover:bg-[#FEF3C7] transition-colors"
+        >
+          Coba Lagi
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Asymmetric Split-Screen Content -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- LEFT COLUMN (5 cols): Controls, Defuzzification Card, Membership Bars -->
+        <section class="lg:col-span-5 flex flex-col gap-5" aria-label="Panel Kontrol dan Ringkasan Inferensi">
+
+          <!-- 1. Panel Input & Kontrol Mode -->
+          <div class="bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
+                Kontrol Input &amp; Mode
+              </h2>
+              <span class="text-[11px] font-mono tabular-nums text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded">
+                SP: 27°C / 70%
+              </span>
+            </div>
+
+            <!-- Segmented Control (Tab Switcher) -->
+            <div class="mb-4">
+              <label class="block text-[11px] font-medium uppercase tracking-[0.05em] text-[#64748B] mb-2">
+                Mode Engine
+              </label>
+              <div
+                class="grid grid-cols-2 p-1 bg-[#F1F5F9] border border-[#E2E8F0] rounded-lg gap-1"
+                role="tablist"
+                aria-label="Mode Engine FIS Tsukamoto"
+              >
+                <button
+                  id="tab-tsukamoto-murni"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  data-mode="tsukamoto_murni"
+                  class="mode-tab flex items-center justify-center gap-2 py-2 px-3 rounded-md text-[12px] font-semibold transition-all cursor-pointer"
+                >
+                  <span class="tab-dot w-2 h-2 rounded-full"></span>
+                  <span>Tsukamoto Murni</span>
+                </button>
+                <button
+                  id="tab-replikasi-jurnal"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  data-mode="replikasi_jurnal"
+                  class="mode-tab flex items-center justify-center gap-2 py-2 px-3 rounded-md text-[12px] font-semibold transition-all cursor-pointer"
+                >
+                  <span class="tab-dot w-2 h-2 rounded-full"></span>
+                  <span>Replikasi Jurnal</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sliders & Numeric Inputs -->
+            <div class="space-y-4">
+              <!-- Suhu Control -->
+              <div class="p-3.5 rounded-md bg-[#FAFAFA] border border-[#E2E8F0]">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                  <div>
+                    <label for="input-suhu" class="text-[13px] font-medium text-[#0F172A]">
+                      Suhu
+                    </label>
+                    <span class="block text-[11px] text-[#64748B] font-mono tabular-nums">
+                      15–38°C
+                    </span>
+                  </div>
+                  <div class="flex items-center bg-[#FFFFFF] border border-[#E2E8F0] rounded-md px-2.5 py-1 focus-within:border-[#059669]">
+                    <input
+                      id="input-suhu"
+                      type="number"
+                      min="15"
+                      max="38"
+                      step="0.5"
+                      value="27"
+                      class="w-14 text-right font-mono tabular-nums text-[15px] font-semibold text-[#0F172A] bg-transparent focus:outline-none"
+                      aria-label="Nilai Suhu dalam derajat Celcius"
+                    />
+                    <span class="ml-1 text-[12px] font-mono text-[#64748B]">°C</span>
+                  </div>
+                </div>
+                <input
+                  id="slider-suhu"
+                  type="range"
+                  min="15"
+                  max="38"
+                  step="0.5"
+                  value="27"
+                  class="precision-slider w-full"
+                  aria-label="Slider Suhu"
+                />
+                <div class="flex justify-between text-[10px] font-mono tabular-nums text-[#64748B] mt-1.5">
+                  <span>15°C</span>
+                  <span>21°C</span>
+                  <span>27°C</span>
+                  <span>33°C</span>
+                  <span>38°C</span>
+                </div>
+              </div>
+
+              <!-- Kelembapan Control -->
+              <div class="p-3.5 rounded-md bg-[#FAFAFA] border border-[#E2E8F0]">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                  <div>
+                    <label for="input-kelembapan" class="text-[13px] font-medium text-[#0F172A]">
+                      Kelembapan (RH)
+                    </label>
+                    <span class="block text-[11px] text-[#64748B] font-mono tabular-nums">
+                      25–95%
+                    </span>
+                  </div>
+                  <div class="flex items-center bg-[#FFFFFF] border border-[#E2E8F0] rounded-md px-2.5 py-1 focus-within:border-[#059669]">
+                    <input
+                      id="input-kelembapan"
+                      type="number"
+                      min="25"
+                      max="95"
+                      step="1"
+                      value="70"
+                      class="w-14 text-right font-mono tabular-nums text-[15px] font-semibold text-[#0F172A] bg-transparent focus:outline-none"
+                      aria-label="Nilai Kelembapan dalam persen"
+                    />
+                    <span class="ml-1 text-[12px] font-mono text-[#64748B]">%</span>
+                  </div>
+                </div>
+                <input
+                  id="slider-kelembapan"
+                  type="range"
+                  min="25"
+                  max="95"
+                  step="1"
+                  value="70"
+                  class="precision-slider w-full"
+                  aria-label="Slider Kelembapan"
+                />
+                <div class="flex justify-between text-[10px] font-mono tabular-nums text-[#64748B] mt-1.5">
+                  <span>25%</span>
+                  <span>45%</span>
+                  <span>60%</span>
+                  <span>75%</span>
+                  <span>95%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Preset Skenario Uji -->
+            <div class="mt-4 pt-4 border-t border-[#E2E8F0]">
+              <div class="mb-2">
+                <span class="text-[11px] font-medium uppercase tracking-[0.05em] text-[#64748B]">
+                  Preset Uji
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  class="preset-btn text-left p-2.5 rounded-md border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#059669] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+                  data-suhu="27"
+                  data-kelembapan="70"
+                >
+                  <div class="text-[12px] font-semibold text-[#0F172A] leading-tight">Set Poin Ideal</div>
+                  <div class="text-[11px] font-mono tabular-nums text-[#64748B] mt-1">27°C · 70%</div>
+                </button>
+                <button
+                  type="button"
+                  class="preset-btn text-left p-2.5 rounded-md border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#059669] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+                  data-suhu="38"
+                  data-kelembapan="40"
+                >
+                  <div class="text-[12px] font-semibold text-[#0F172A] leading-tight">Siang Ekstrem 12.00</div>
+                  <div class="text-[11px] font-mono tabular-nums text-[#64748B] mt-1">38°C · 40%</div>
+                </button>
+                <button
+                  type="button"
+                  class="preset-btn text-left p-2.5 rounded-md border border-[#E2E8F0] bg-[#FFFFFF] hover:border-[#059669] hover:bg-[#FAFAFA] transition-colors cursor-pointer"
+                  data-suhu="24"
+                  data-kelembapan="95"
+                >
+                  <div class="text-[12px] font-semibold text-[#0F172A] leading-tight">Dini Hari 03.00</div>
+                  <div class="text-[11px] font-mono tabular-nums text-[#64748B] mt-1">24°C · 95%</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. Kartu Hasil Defuzzifikasi (Output PWM) -->
+          <div class="bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
+                Output PWM (Defuzzifikasi)
+              </h2>
+              <span
+                id="actuator-badge"
+                class="inline-flex items-center px-2.5 py-1 rounded-md text-[12px] font-semibold border"
+              >
+                —
+              </span>
+            </div>
+
+            <!-- Primary PWM Readout -->
+            <div class="mt-4 flex items-baseline justify-between gap-4 flex-wrap">
+              <div class="flex items-baseline gap-2">
+                <span
+                  id="pwm-value"
+                  class="text-[44px] leading-none font-bold tracking-tight font-mono tabular-nums text-[#0F172A]"
+                >
+                  0.0
+                </span>
+                <span class="text-[13px] font-mono text-[#64748B]">/ 1023</span>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] uppercase tracking-[0.05em] text-[#64748B]">Duty Cycle</div>
+                <div id="pwm-duty" class="text-[15px] font-semibold font-mono tabular-nums text-[#0F172A]">
+                  0.0%
+                </div>
+              </div>
+            </div>
+
+            <!-- Flat Solid PWM Progress Bar (Zero Gradient) -->
+            <div class="mt-4">
+              <div class="w-full h-[6px] bg-[#E2E8F0] rounded-full overflow-hidden">
+                <div
+                  id="pwm-bar-fill"
+                  class="h-full bg-[#059669] transition-all duration-150"
+                  style="width: 0%"
+                ></div>
+              </div>
+              <div class="grid grid-cols-4 text-[10px] font-mono tabular-nums text-[#64748B] mt-1.5">
+                <span>0 · Mati</span>
+                <span class="text-center">&lt;511.5 · Lambat</span>
+                <span class="text-center">511.5 · Seimbang</span>
+                <span class="text-right">1023 · Cepat</span>
+              </div>
+            </div>
+
+            <!-- Formula Summary Strip -->
+            <div class="mt-4 pt-3.5 border-t border-[#E2E8F0] grid grid-cols-3 gap-2">
+              <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md px-2.5 py-2">
+                <div class="text-[10px] uppercase tracking-[0.04em] text-[#64748B]">Σ(α × z)</div>
+                <div id="summary-sum-az" class="text-[13px] font-semibold font-mono tabular-nums text-[#0F172A] mt-0.5">
+                  0.00
+                </div>
+              </div>
+              <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md px-2.5 py-2">
+                <div class="text-[10px] uppercase tracking-[0.04em] text-[#64748B]">Σα Aktif</div>
+                <div id="summary-sum-alpha" class="text-[13px] font-semibold font-mono tabular-nums text-[#0F172A] mt-0.5">
+                  0.000
+                </div>
+              </div>
+              <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md px-2.5 py-2">
+                <div class="text-[10px] uppercase tracking-[0.04em] text-[#64748B]">Aturan Aktif</div>
+                <div id="summary-active-count" class="text-[13px] font-semibold font-mono tabular-nums text-[#0F172A] mt-0.5">
+                  0 / 16
+                </div>
+              </div>
+            </div>
+
+            <!-- Analytical Callout Box (Visible ONLY in replikasi_jurnal mode) -->
+            <div
+              id="journal-anomaly-box"
+              class="hidden mt-4 p-3.5 rounded-md bg-[#FFFBEB] border border-[#FDE68A]"
+              role="note"
+              aria-label="Catatan Analitis Anomali Rumus Jurnal"
+            >
+              <div class="flex items-start gap-2.5">
+                <div class="w-5 h-5 rounded bg-[#D97706] text-[#FFFFFF] flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">
+                  !
+                </div>
+                <div class="text-[12px] leading-snug text-[#0F172A] w-full">
+                  <div class="font-semibold text-[#B45309] mb-1.5">
+                    Anomali Jurnal (Hlm. 151–152)
+                  </div>
+                  <ul class="space-y-1 text-[#64748B] list-disc pl-4">
+                    <li><span class="font-mono text-[#0F172A]">RH 30%</span>: <em>dead zone</em> (batas SK <span class="font-mono text-[#0F172A]">[25, 30]</span>).</li>
+                    <li><span class="font-mono text-[#0F172A]">RH 70%</span>: <span class="font-mono text-[#0F172A]">μ<sub>K</sub> = 1</span> &amp; <span class="font-mono text-[#0F172A]">μ<sub>L</sub> = 1</span> aktif bersamaan.</li>
+                    <li>Rumus <span class="font-mono text-[#0F172A]">Σ(α<sub>baru</sub>·z)/Σα<sub>lama</sub></span> → Set poin <span class="font-mono font-semibold text-[#D97706]">613.80</span> vs <span class="font-mono font-semibold text-[#059669]">511.50</span>.</li>
+                  </ul>
+                  <div
+                    id="journal-live-comparison"
+                    class="mt-2 pt-2 border-t border-[#FDE68A] flex items-center justify-between text-[11px] font-mono tabular-nums text-[#B45309]"
+                  >
+                    <span>Murni → Jurnal:</span>
+                    <span id="journal-delta-text" class="font-semibold">—</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Visualisasi Derajat Keanggotaan (μ) -->
+          <div class="bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
+                Derajat Keanggotaan (μ)
+              </h2>
+              <span class="text-[11px] font-mono tabular-nums text-[#64748B]">0.000 – 1.000</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <!-- Suhu Membership Group -->
+              <div>
+                <div class="flex items-center justify-between pb-2 mb-3 border-b border-[#E2E8F0]">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#0F172A]">
+                    Suhu
+                  </span>
+                  <span id="mu-suhu-readout" class="text-[11px] font-mono tabular-nums text-[#64748B]">
+                    27.0°C
+                  </span>
+                </div>
+                <div id="mu-suhu-list" class="space-y-3">
+                  <!-- Populated dynamically by app.js -->
+                </div>
+              </div>
+
+              <!-- Kelembapan Membership Group -->
+              <div>
+                <div class="flex items-center justify-between pb-2 mb-3 border-b border-[#E2E8F0]">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#0F172A]">
+                    Kelembapan
+                  </span>
+                  <span id="mu-kelembapan-readout" class="text-[11px] font-mono tabular-nums text-[#64748B]">
+                    70%
+                  </span>
+                </div>
+                <div id="mu-kelembapan-list" class="space-y-3">
+                  <!-- Populated dynamically by app.js -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN (7 cols): 16-Rule Evaluation Matrix (AF1 – AF16) -->
+        <section class="lg:col-span-7 bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs overflow-hidden" aria-label="Tabel Evaluasi 16 Aturan Fuzzy">
+          <div class="p-4 sm:px-5 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
+                Evaluasi 16 Aturan (AF1–AF16)
+              </h2>
+              <span class="text-[11px] font-mono text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-1.5 py-0.5 rounded">
+                MIN
+              </span>
+            </div>
+
+            <!-- Subtle Filter Control -->
+            <div class="inline-flex items-center p-0.5 bg-[#F1F5F9] border border-[#E2E8F0] rounded-md self-start sm:self-auto">
+              <button
+                id="filter-all"
+                type="button"
+                class="rule-filter-btn px-2.5 py-1 text-[11px] font-medium rounded bg-[#FFFFFF] text-[#0F172A] shadow-xs cursor-pointer"
+                data-filter="all"
+              >
+                Semua (16)
+              </button>
+              <button
+                id="filter-active"
+                type="button"
+                class="rule-filter-btn px-2.5 py-1 text-[11px] font-medium rounded text-[#64748B] hover:text-[#0F172A] cursor-pointer"
+                data-filter="active"
+              >
+                Aktif (<span id="filter-active-badge" class="font-mono tabular-nums">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-[#FAFAFA] border-b border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+                  <th class="py-2.5 pl-5 pr-3 whitespace-nowrap">Kode</th>
+                  <th class="py-2.5 px-3">Kondisi (IF)</th>
+                  <th class="py-2.5 px-3 whitespace-nowrap">Status</th>
+                  <th class="py-2.5 px-3 text-right whitespace-nowrap">α-predikat</th>
+                  <th class="py-2.5 px-3 text-right whitespace-nowrap">Nilai z</th>
+                  <th class="py-2.5 pl-3 pr-5 text-right whitespace-nowrap" id="header-az-col">α × z</th>
+                </tr>
+              </thead>
+              <tbody id="rules-table-body" class="divide-y divide-[#E2E8F0] text-[13px]">
+                <!-- 16 rows rendered dynamically by app.js -->
+              </tbody>
+              <tfoot>
+                <tr class="bg-[#FAFAFA] border-t border-[#E2E8F0] text-[12px]">
+                  <td colspan="3" class="py-3 pl-5 pr-3 font-medium text-[#64748B]">
+                    Total (<span id="footer-mode-label" class="font-semibold text-[#0F172A]">Tsukamoto Murni</span>)
+                  </td>
+                  <td id="footer-total-alpha" class="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#0F172A]">
+                    0.000
+                  </td>
+                  <td id="footer-formula-label" class="py-3 px-3 text-right font-mono text-[11px] text-[#64748B]">
+                    Z = Σ(α·z)/Σα
+                  </td>
+                  <td id="footer-total-az" class="py-3 pl-3 pr-5 text-right font-mono tabular-nums font-semibold text-[#0F172A]">
+                    0.00
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ===================================================================
+           VISUALISASI GRAFIK PERHITUNGAN FIS TSUKAMOTO (FLAT SOLID SVG)
+           =================================================================== -->
+      <section class="mt-6 space-y-5" aria-label="Visualisasi Grafik Perhitungan FIS Tsukamoto">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+          <h2 class="text-[13px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
+            Grafik Perhitungan
+          </h2>
+          <div class="flex items-center gap-4 text-[11px] text-[#64748B]">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-[3px] bg-[#059669] inline-block"></span>
+              <span>Tsukamoto Murni</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-[3px] bg-[#D97706] inline-block"></span>
+              <span>Replikasi Jurnal</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Row 1: Membership Curves + Active Rules Defuzzification Plot -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Chart 1: Kurva Fungsi Keanggotaan (Suhu & Kelembapan) -->
+          <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-[13px] font-semibold text-[#0F172A]">
+                1. Kurva Keanggotaan (μ)
+              </h3>
+              <span class="text-[11px] font-mono tabular-nums text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded shrink-0">
+                μ ∈ [0, 1]
+              </span>
+            </div>
+
+            <div class="space-y-4">
+              <!-- Suhu Membership SVG -->
+              <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#0F172A]">
+                    Suhu (°C)
+                  </span>
+                  <span id="chart-mu-suhu-summary" class="text-[11px] font-mono tabular-nums text-[#059669] font-medium">
+                    —
+                  </span>
+                </div>
+                <div id="chart-mu-suhu" class="w-full"></div>
+              </div>
+
+              <!-- Kelembapan Membership SVG -->
+              <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md p-3">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#0F172A]">
+                    Kelembapan (%)
+                  </span>
+                  <span id="chart-mu-rh-summary" class="text-[11px] font-mono tabular-nums text-[#059669] font-medium">
+                    —
+                  </span>
+                </div>
+                <div id="chart-mu-rh" class="w-full"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 2: Kontribusi Aturan Aktif & Titik Defuzzifikasi PWM -->
+          <div class="lg:col-span-6 bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5 flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-[13px] font-semibold text-[#0F172A]">
+                2. Kontribusi Aturan &amp; Defuzzifikasi
+              </h3>
+              <span id="chart-defuzz-badge" class="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded border shrink-0">
+                PWM: —
+              </span>
+            </div>
+
+            <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md p-3 flex-1 flex flex-col justify-center">
+              <div id="chart-defuzz" class="w-full"></div>
+            </div>
+
+            <!-- Bar Distribusi Bobot α × z -->
+            <div class="pt-3 border-t border-[#E2E8F0]">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+                  Proporsi Pembilang
+                </span>
+                <span id="chart-contrib-total" class="text-[11px] font-mono tabular-nums text-[#0F172A] font-semibold">
+                  0.00
+                </span>
+              </div>
+              <div id="chart-contrib-bars" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 2: Full-Width Comparative Response Curve (PWM vs Suhu at current RH) -->
+        <div class="bg-[#FFFFFF] border border-[#E2E8F0] rounded-lg shadow-xs p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <h3 class="text-[13px] font-semibold text-[#0F172A]">
+              3. Respon PWM vs Suhu (<span id="chart-sweep-rh-label" class="font-mono tabular-nums text-[#059669]">RH 70%</span>)
+            </h3>
+            <div class="flex items-center gap-3 text-[11px] font-mono tabular-nums">
+              <span class="px-2 py-1 rounded bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857]">
+                Murni: <strong id="chart-sweep-pure-val">—</strong>
+              </span>
+              <span class="px-2 py-1 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309]">
+                Jurnal: <strong id="chart-sweep-journal-val">—</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="bg-[#FAFAFA] border border-[#E2E8F0] rounded-md p-3">
+            <div id="chart-response-curve" class="w-full"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Minimalist Footer -->
+    <footer class="border-t border-[#E2E8F0] bg-[#FFFFFF] mt-8">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#64748B]">
+        <span>Persemaian Selada Hijau (<span class="text-[#0F172A] font-medium">Lactuca sativa L.</span>)</span>
+        <span class="font-mono tabular-nums">JKPTB Vol. 10 No. 2 (2022)</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
